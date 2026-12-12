@@ -1,16 +1,14 @@
 services:
   kids-meds:
     build: .
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
+    container_name: kids-meds
     environment:
-      KID1: ${KID1:-}
-      KID2: ${KID2:-}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
     volumes:
-      - kids-meds-data:/data
-
-volumes:
-  kids-meds-data:
+      # Holds config.toml and kids-meds.db.
+      - ./config:/config
+    ports:
+      - 3000:3000
+    restart: unless-stopped

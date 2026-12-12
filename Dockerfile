@@ -15,20 +15,28 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/kids-meds /usr/local/bin/kids-meds
 
 # ---- runtime ----
+# Follows linuxserver.io conventions: everything persistent lives in /config,
+# the app runs as user "abc" whose uid/gid are set from PUID/PGID at startup,
+# and TZ / UMASK are honoured.
 FROM debian:trixie-slim
-# CA certificates are needed for HTTPS calls to the Telegram API.
+# ca-certificates for HTTPS calls to Telegram; tzdata so TZ works.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --create-home app \
-    && mkdir /data && chown app /data
+    && groupadd --gid 911 abc \
+    && useradd --uid 911 --gid abc --home-dir /config --no-create-home --shell /bin/false abc
 COPY --from=build /usr/local/bin/kids-meds /usr/local/bin/kids-meds
+COPY --chmod=755 docker/entrypoint.sh /entrypoint.sh
 
-USER app
-ENV PORT=3000 \
-    DATABASE_PATH=/data/kids-meds.db
-# KID1, KID2, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are deliberately not
-# set here: pass them at runtime so they never end up in the image.
-VOLUME /data
+# config.toml and the SQLite database live here. A default config.toml is
+# written on first start, so nothing secret is baked into the image.
+ARG CONFIG_DIR=/config
+ENV CONFIG_DIR=${CONFIG_DIR} \
+    PUID=911 \
+    PGID=911 \
+    TZ=Etc/UTC
+VOLUME ${CONFIG_DIR}
+
 EXPOSE 3000
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["kids-meds"]

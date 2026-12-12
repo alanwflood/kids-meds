@@ -1,3 +1,8 @@
+{# The feed fragment: rendered inside index.html and on its own for htmx swaps. #}
+
+{# Most recent dose of each medicine per child. The "ago" text is computed in
+   the browser (timeAgo in base.html) so it uses the phone's clock and keeps
+   ticking; the server-rendered time is the fallback before Alpine starts. #}
 <h2>Last given <small>(past 48 hours)</small></h2>
 <div class="latest">
   {% for group in latest %}
@@ -20,6 +25,7 @@
   {% endfor %}
 </div>
 
+{# Every dose, newest first (latest 100). #}
 <h2>Recent doses</h2>
 {% if doses.is_empty() %}
 <p class="empty">Nothing logged yet.</p>

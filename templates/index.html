@@ -1,3 +1,5 @@
+{# Main page: the dose form beside the feed. The feed is re-rendered by the
+   server and swapped into #feed by htmx after a save and every 30 seconds. #}
 {% extends "base.html" %}
 
 {% block content %}
@@ -36,6 +38,9 @@
     }
   </script>
 
+  {# Posts with htmx and swaps the returned feed into #feed. Validation errors
+     come back with HX-Retarget pointing at #form-error instead, so the form
+     only resets when the save actually went into the feed. #}
   <form class="card stack dose-form"
         x-data="doseForm()"
         hx-post="/doses"

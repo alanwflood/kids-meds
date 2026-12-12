@@ -2,4 +2,6 @@
 *.db
 *.db-*
 .env
+config.toml
+/config
 .git

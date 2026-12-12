@@ -1,0 +1,13 @@
+# Kids Meds configuration. Copy to config.toml in your config dir
+# (CONFIG_DIR, default: the current directory) and restart after editing.
+
+port = 3000
+
+[children]
+kid1 = "John"
+kid2 = "Jane"
+
+# Optional: post each new dose to a Telegram group.
+[telegram]
+bot_token = "123456789:AA..."
+chat_id = -100123456789
