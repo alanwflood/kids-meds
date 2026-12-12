@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="topbar">
+  <h1>Kids Meds</h1>
+  <form method="post" action="/logout">
+    <span>{{ user }}</span>
+    <button type="submit" class="link">Sign out</button>
+  </form>
+</header>
+
+<main class="layout">
+  <script>
+    function localNow() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 16);
+    }
+    function doseForm() {
+      const blank = () => ({
+        medicine: "",
+        otherMedicine: "",
+        givenAt: localNow(),
+        dosage: "",
+        child: "",
+      });
+      return {
+        ...blank(),
+        // Reset through Alpine state rather than form.reset(): a native reset
+        // blanks the time input, and re-assigning an unchanged givenAt
+        // (same minute) wouldn't make Alpine write it back.
+        reset() {
+          Object.assign(this, blank());
+        },
+      };
+    }
+  </script>
+
+  <form class="card stack dose-form"
+        x-data="doseForm()"
+        hx-post="/doses"
+        hx-target="#feed"
+        @htmx:before-request="$refs.error.textContent = ''"
+        @htmx:after-request="if ($event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget')) reset()">
+    <h2>Log a dose</h2>
+
+    <fieldset>
+      <legend>Child</legend>
+      <div class="choices">
+        {% for c in children %}
+        <label class="choice">
+          <input type="radio" name="child" value="{{ c }}" x-model="child" required>
+          {{ c }}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label>
+      Medicine
+      <select name="medicine" x-model="medicine" required>
+        <option value="" disabled>Choose…</option>
+        {% for m in medicines %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+        <option value="Other">Other</option>
+      </select>
+    </label>
+
+    <label x-show="medicine === 'Other'" x-cloak>
+      Other medicine
+      <input name="other_medicine" x-model="otherMedicine" :required="medicine === 'Other'" placeholder="e.g. Piriton">
+    </label>
+
+    <label>
+      Time
+      <input type="datetime-local" name="given_at" x-model="givenAt" required>
+    </label>
+
+    <label>
+      Dosage
+      <input name="dosage" x-model="dosage" required placeholder="e.g. 5ml">
+    </label>
+
+    <p class="error" id="form-error" x-ref="error" aria-live="polite"></p>
+    <button type="submit">Save</button>
+  </form>
+
+  <section class="feed">
+    <div id="feed" class="feed" hx-get="/feed" hx-trigger="every 30s">
+      {{ feed|safe }}
+    </div>
+  </section>
+</main>
+{% endblock %}

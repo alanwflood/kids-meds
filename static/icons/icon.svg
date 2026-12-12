@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#4263eb"/>
+  <!-- capsule kept inside the central safe zone so it survives maskable cropping -->
+  <g transform="rotate(-45 256 256)">
+    <clipPath id="capsule"><rect x="116" y="186" width="280" height="140" rx="70"/></clipPath>
+    <g clip-path="url(#capsule)">
+      <rect x="116" y="186" width="140" height="140" fill="#ffffff"/>
+      <rect x="256" y="186" width="140" height="140" fill="#bac8ff"/>
+    </g>
+  </g>
+</svg>

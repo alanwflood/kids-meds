@@ -1,0 +1,42 @@
+<h2>Last given <small>(past 48 hours)</small></h2>
+<div class="latest">
+  {% for group in latest %}
+  <div class="card latest-child">
+    <h3><span class="child {{ group.child_class() }}">{{ group.child }}</span></h3>
+    {% if group.doses.is_empty() %}
+    <p class="empty">Nothing given.</p>
+    {% else %}
+    <ul>
+      {% for dose in group.doses %}
+      <li>
+        <strong>{{ dose.medicine }}</strong>
+        <span class="ago" x-data x-text="timeAgo('{{ dose.given_at }}', $store.clock.now)">{{ dose.given_at_display() }}</span>
+        <span class="dose-meta">{{ dose.dosage }} at {{ dose.given_at_display() }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<h2>Recent doses</h2>
+{% if doses.is_empty() %}
+<p class="empty">Nothing logged yet.</p>
+{% else %}
+<ol class="feed-list">
+  {% for dose in doses %}
+  <li class="card dose">
+    <div class="dose-main">
+      <strong>{{ dose.medicine }}</strong>
+      <span class="dosage">{{ dose.dosage }}</span>
+      <span class="child {{ dose.child_class() }}">{{ dose.child }}</span>
+    </div>
+    <div class="dose-meta">
+      <time datetime="{{ dose.given_at }}">{{ dose.given_at_display() }}</time>
+      · logged by {{ dose.logged_by }}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}

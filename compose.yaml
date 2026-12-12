@@ -1,0 +1,16 @@
+services:
+  kids-meds:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      KID1: ${KID1:-}
+      KID2: ${KID2:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - kids-meds-data:/data
+
+volumes:
+  kids-meds-data:

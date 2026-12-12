@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kids Meds{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#4263eb">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kids Meds">
+  <link rel="stylesheet" href="/static/open-props.min.css">
+  <link rel="stylesheet" href="/static/normalize.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script>
+    // Relative "3h 12m ago" text; the clock store ticks so it stays current.
+    function timeAgo(iso, now) {
+      const mins = Math.round((now - new Date(iso)) / 60000);
+      if (mins < 0) return "in the future";
+      if (mins < 1) return "just now";
+      const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+      if (d) return `${d}d ${h}h ago`;
+      if (h) return `${h}h ${m}m ago`;
+      return `${m}m ago`;
+    }
+    document.addEventListener("alpine:init", () => {
+      Alpine.store("clock", { now: Date.now() });
+      setInterval(() => Alpine.store("clock").now = Date.now(), 30000);
+    });
+  </script>
+  <script>
+    // Service workers need a secure context (HTTPS or localhost); on plain
+    // http over the LAN this is skipped and the app works as a normal site.
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  </script>
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/alpine.min.js" defer></script>
+</head>
+<body>
+  {% block content %}{% endblock %}
+</body>
+</html>

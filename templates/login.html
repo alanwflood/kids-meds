@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in · Kids Meds{% endblock %}
+
+{% block content %}
+<main class="login">
+  <h1>Kids Meds</h1>
+  <form method="post" action="/login" class="card stack">
+    <label>
+      Your name
+      <input name="username" autocomplete="username" required autofocus>
+    </label>
+    {% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+{% endblock %}
