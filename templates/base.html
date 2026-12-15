@@ -15,7 +15,9 @@
   <link rel="stylesheet" href="/static/normalize.min.css">
   <link rel="stylesheet" href="/static/app.css">
   <script>
-    // Relative "3h 12m ago" text; the clock store ticks so it stays current.
+    // Relative "3h 12m ago" text; the clock store ticks so it stays current,
+    // and catches up as soon as the app is back in the foreground (timers
+    // pause in the background).
     function timeAgo(iso, now) {
       const mins = Math.round((now - new Date(iso)) / 60000);
       if (mins < 0) return "in the future";
@@ -27,7 +29,11 @@
     }
     document.addEventListener("alpine:init", () => {
       Alpine.store("clock", { now: Date.now() });
-      setInterval(() => Alpine.store("clock").now = Date.now(), 30000);
+      const tick = () => Alpine.store("clock").now = Date.now();
+      setInterval(tick, 30000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") tick();
+      });
     });
   </script>
   <script>

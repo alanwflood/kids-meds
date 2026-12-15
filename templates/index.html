@@ -23,11 +23,20 @@
         medicine: "",
         otherMedicine: "",
         givenAt: localNow(),
-        dosage: "",
+        // Until someone edits the time, it follows the clock.
+        timeTouched: false,
         child: "",
       });
       return {
         ...blank(),
+        // Keeps an untouched time current by following the shared clock store
+        // (base.html), which also ticks when the app returns to the foreground.
+        // The exact time is filled in on submit anyway; see htmx:config-request below.
+        init() {
+          this.$watch("$store.clock.now", () => {
+            if (!this.timeTouched) this.givenAt = localNow();
+          });
+        },
         // Reset through Alpine state rather than form.reset(): a native reset
         // blanks the time input, and re-assigning an unchanged givenAt
         // (same minute) wouldn't make Alpine write it back.
@@ -45,6 +54,7 @@
         x-data="doseForm()"
         hx-post="/doses"
         hx-target="#feed"
+        @htmx:config-request="if (!timeTouched) $event.detail.parameters.given_at = localNow()"
         @htmx:before-request="$refs.error.textContent = ''"
         @htmx:after-request="if ($event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget')) reset()">
     <h2>Log a dose</h2>
@@ -53,7 +63,7 @@
       <legend>Child</legend>
       <div class="choices">
         {% for c in children %}
-        <label class="choice">
+        <label class="choice child-{{ loop.index }}">
           <input type="radio" name="child" value="{{ c }}" x-model="child" required>
           {{ c }}
         </label>
@@ -77,12 +87,7 @@
 
     <label>
       Time
-      <input type="datetime-local" name="given_at" x-model="givenAt" required>
-    </label>
-
-    <label>
-      Dosage
-      <input name="dosage" x-model="dosage" required placeholder="e.g. 5ml">
+      <input type="datetime-local" name="given_at" x-model="givenAt" @input="timeTouched = true" @change="timeTouched = true" required>
     </label>
 
     <p class="error" id="form-error" x-ref="error" aria-live="polite"></p>

@@ -16,7 +16,7 @@
       <li>
         <strong>{{ dose.medicine }}</strong>
         <span class="ago" x-data x-text="timeAgo('{{ dose.given_at }}', $store.clock.now)">{{ dose.given_at_display() }}</span>
-        <span class="dose-meta">{{ dose.dosage }} at {{ dose.given_at_display() }}</span>
+        <span class="dose-meta">{{ dose.given_at_display() }}</span>
       </li>
       {% endfor %}
     </ul>
@@ -35,7 +35,6 @@
   <li class="card dose">
     <div class="dose-main">
       <strong>{{ dose.medicine }}</strong>
-      <span class="dosage">{{ dose.dosage }}</span>
       <span class="child {{ dose.child_class() }}">{{ dose.child }}</span>
     </div>
     <div class="dose-meta">

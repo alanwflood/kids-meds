@@ -6,7 +6,7 @@ everyone sees it in a shared feed. It can also post each dose to a Telegram
 group.
 
 - **Log a dose:** child, medicine (Calpol, Nurofen, Zirtek, Bronchostop or
-  Other), time (defaults to now) and dosage.
+  Other) and time (defaults to now).
 - **Last given:** for each child, the most recent dose of each medicine in the
   past 48 hours, with a live "2h 15m ago".
 - **Feed:** the latest 100 doses with who logged them. Refreshes every 30

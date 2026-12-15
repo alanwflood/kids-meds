@@ -135,6 +135,8 @@ async fn main() {
     let port = config.port;
 
     // The schema is created on first run; there are no migrations yet.
+    // dosage is no longer collected: the column stays so existing databases
+    // keep their history, and new doses store an empty string.
     let conn = Connection::open(&db_path).expect("open database");
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS doses (
@@ -226,7 +228,6 @@ impl ChildLatest {
 /// One logged dose, as stored in the doses table.
 struct Dose {
     medicine: String,
-    dosage: String,
     child: String,
     /// Naive local time in `TIME_FORMAT`.
     given_at: String,
@@ -303,14 +304,13 @@ async fn logout(jar: CookieJar) -> Response {
 /// How far back the "last given" summary looks.
 const LATEST_WINDOW_HOURS: i64 = 48;
 
-/// Maps a `SELECT medicine, dosage, child, given_at, logged_by` row.
+/// Maps a `SELECT medicine, child, given_at, logged_by` row.
 fn dose_from_row(row: &rusqlite::Row) -> rusqlite::Result<Dose> {
     Ok(Dose {
         medicine: row.get(0)?,
-        dosage: row.get(1)?,
-        child: row.get(2)?,
-        given_at: row.get(3)?,
-        logged_by: row.get(4)?,
+        child: row.get(1)?,
+        given_at: row.get(2)?,
+        logged_by: row.get(3)?,
     })
 }
 
@@ -321,7 +321,7 @@ fn load_feed(db: &Db) -> rusqlite::Result<FeedTemplate> {
 
     let doses = conn
         .prepare(
-            "SELECT medicine, dosage, child, given_at, logged_by
+            "SELECT medicine, child, given_at, logged_by
              FROM doses ORDER BY given_at DESC, id DESC LIMIT 100",
         )?
         .query_map([], dose_from_row)?
@@ -332,7 +332,7 @@ fn load_feed(db: &Db) -> rusqlite::Result<FeedTemplate> {
         .format(TIME_FORMAT)
         .to_string();
     let mut stmt = conn.prepare(
-        "SELECT medicine, dosage, child, given_at, logged_by FROM (
+        "SELECT medicine, child, given_at, logged_by FROM (
              SELECT *, ROW_NUMBER() OVER (
                  PARTITION BY child, medicine ORDER BY given_at DESC, id DESC
              ) AS rn
@@ -390,7 +390,6 @@ struct DoseForm {
     #[serde(default)]
     other_medicine: String,
     given_at: String,
-    dosage: String,
     #[serde(default)]
     child: String,
 }
@@ -424,10 +423,6 @@ async fn create_dose(
     if medicine.is_empty() {
         return form_error("Please choose a medicine (or type one in for Other).");
     }
-    let dosage = form.dosage.trim();
-    if dosage.is_empty() {
-        return form_error("Please enter a dosage.");
-    }
     if !children().contains(&form.child) {
         return form_error("Please choose a child.");
     }
@@ -437,14 +432,13 @@ async fn create_dose(
 
     let dose = Dose {
         medicine,
-        dosage: dosage.to_string(),
         child: form.child,
         given_at: given_at.format(TIME_FORMAT).to_string(),
         logged_by: user,
     };
     let inserted = db.lock().unwrap().execute(
-        "INSERT INTO doses (medicine, dosage, child, given_at, logged_by) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![dose.medicine, dose.dosage, dose.child, dose.given_at, dose.logged_by],
+        "INSERT INTO doses (medicine, dosage, child, given_at, logged_by) VALUES (?1, '', ?2, ?3, ?4)",
+        params![dose.medicine, dose.child, dose.given_at, dose.logged_by],
     );
     if let Err(e) = inserted {
         return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
@@ -453,9 +447,8 @@ async fn create_dose(
     // Sent in the background so a slow or failing Telegram never blocks saving.
     if let Some(telegram) = telegram {
         let text = format!(
-            "💊 {} {} → {} at {} (logged by {})",
+            "💊 {} → {} at {} (logged by {})",
             dose.medicine,
-            dose.dosage,
             dose.child,
             dose.given_at_display(),
             dose.logged_by
